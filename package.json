@@ -1,0 +1,38 @@
+{
+  "name": "chess-game-app",
+  "version": "1.0.0",
+  "description": "App cờ vua vs Bot",
+  "main": "main.js",
+  "scripts": {
+    "setup": "node scripts/download-libs.js --strict",
+    "prestart": "node scripts/download-libs.js",
+    "start": "electron .",
+    "server": "node server/relay.js",
+    "predist": "node scripts/download-libs.js --strict",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.chessbot.game",
+    "productName": "ChessBot",
+    "win": {
+      "icon": "build/logo.ico",
+      "target": [
+        "portable"
+      ]
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "logo.png",
+      "lib/**/*",
+      "icon/**/*",
+      "sound/**/*"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

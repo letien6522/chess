@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#161512">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>chesstien</title>
+
+  <!-- Thư viện luật cờ vua chess.js -->
+  <script src="lib/chess.min.js" onerror="document.write('<script src=&quot;https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js&quot;><\/script>')"></script>
+  <!-- Thư viện PeerJS để kết nối online bằng mã phòng ngắn -->
+  <script src="lib/peerjs.min.js" onerror="document.write('<script src=&quot;https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js&quot;><\/script>')"></script>
+
+  <!-- Liên kết file CSS trong thư mục css/ -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body oncontextmenu="return false;">
+
+  <!-- SẢNH CHỜ -->
+  <div id="lobby-screen">
+    <h1>CHESS VS BOT</h1>
+    <div class="form-group">
+      <label>Thời gian mỗi ván:</label>
+      <select id="time-control">
+        <option value="60">1 phút (Bullet)</option>
+        <option value="180">3 phút (Blitz)</option>
+        <option value="300">5 phút (Blitz)</option>
+        <option value="600" selected>10 phút (Rapid)</option>
+        <option value="1800">30 phút (Classical)</option>
+        <option value="0">Không giới hạn</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Chọn đối thủ (Bot):</label>
+      <select id="bot-select" onchange="onBotSelectChange()"></select>
+      <div id="custom-bot-box" style="display:none;">
+        <div id="custom-level-label" class="custom-level-label"></div>
+        <input type="range" id="custom-level" min="1" max="25" step="1" value="8" oninput="updateCustomLevelLabel()">
+        <div class="custom-level-scale"><span>Lv 1</span><span>Lv 13</span><span>Lv 25</span></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Bạn cầm quân:</label>
+      <select id="player-color-choice">
+        <option value="random" selected>🎲 Ngẫu nhiên</option>
+        <option value="w">⚪ Quân Trắng (Đi trước)</option>
+        <option value="b">⚫ Quân Đen (Đi sau)</option>
+      </select>
+    </div>
+    <button class="btn-start" onclick="startVsBot()">BẮT ĐẦU VÁN ĐẤU</button>
+    <button class="btn-start" style="background:#4b4845; margin-top:10px;" onclick="openOnlineModal()">👥 CHƠI VỚI BẠN (ONLINE)</button>
+    <button class="btn-start" style="background:#4b4845; margin-top:10px;" onclick="openPuzzleMenu()">🧩 GIẢI ĐỐ CỜ</button>
+    <button class="btn-start" style="background:#4b4845; margin-top:10px;" onclick="openThemeModal()">🎨 KIỂU QUÂN &amp; MÀU BÀN CỜ</button>
+  </div>
+
+  <!-- GIAO DIỆN: KIỂU QUÂN & MÀU BÀN CỜ -->
+  <div class="online-overlay" id="theme-modal">
+    <div class="online-card">
+      <span class="online-close" onclick="closeThemeModal()">✕</span>
+      <h2>🎨 Giao diện</h2>
+      <label>Kiểu quân cờ</label>
+      <div class="theme-grid" id="piece-set-grid"></div>
+      <label>Màu bàn cờ</label>
+      <div class="theme-grid" id="board-theme-grid"></div>
+      <label>Bot nói chuyện</label>
+      <label class="switch-row"><input type="checkbox" id="botchat-toggle" checked onchange="setBotChatEnabled(this.checked)"> Cho bot nhắn tin trong lúc chơi (như chess.com)</label>
+    </div>
+  </div>
+
+  <!-- CHƠI VỚI BẠN (MÃ PHÒNG 6 SỐ) -->
+  <div class="online-overlay" id="online-modal">
+    <div class="online-card">
+      <span class="online-close" onclick="closeOnlineModal()">✕</span>
+      <h2>👥 Chơi với bạn bè</h2>
+      <label>Tên hiển thị của bạn</label>
+      <input type="text" id="online-name" value="Player" maxlength="16">
+
+      <label style="margin-top:10px;">Máy chủ relay (không bắt buộc)</label>
+      <input type="text" id="relay-url" placeholder="https://ten-cua-ban.onrender.com" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="online-hint">Nhập để chơi được mọi mạng (4G/5G, ở xa, web &lt;-&gt; .exe). Hai người nhập cùng địa chỉ. Mở web từ chính máy chủ relay thì không cần nhập.</div>
+      
+      <div class="online-tabs" style="margin-top:12px;">
+        <div class="online-tab active" id="tab-host" onclick="switchOnlineTab('host')">Tạo phòng</div>
+        <div class="online-tab" id="tab-join" onclick="switchOnlineTab('join')">Vào phòng</div>
+      </div>
+
+      <div id="panel-host">
+        <div class="row">
+          <div style="flex:1"><label>Thời gian</label>
+            <select id="online-time">
+              <option value="180">3 phút</option><option value="300">5 phút</option>
+              <option value="600" selected>10 phút</option><option value="1800">30 phút</option>
+              <option value="0">Không giới hạn</option>
+            </select></div>
+          <div style="flex:1"><label>Bạn cầm quân</label>
+            <select id="online-color">
+              <option value="random" selected>🎲 Ngẫu nhiên</option><option value="w">⚪ Trắng</option><option value="b">⚫ Đen</option>
+            </select></div>
+        </div>
+        <div class="row"><button class="ob" onclick="hostCreateRoom()">Tạo mã phòng mới</button></div>
+        
+        <label style="margin-top:12px;">Mã phòng của bạn:</label>
+        <div class="room-code-display" id="host-room-id">------</div>
+        <div class="row"><button class="ob grey" onclick="copyRoomCode()">Sao chép mã phòng</button></div>
+        <div class="online-hint">Đọc 6 số này cho bạn bè nhập vào để vào bàn đấu.</div>
+      </div>
+
+      <div id="panel-join" style="display:none;">
+        <label>Nhập mã 6 số từ bạn bè:</label>
+        <input type="text" id="join-room-id" placeholder="Ví dụ: 384920" maxlength="6" style="text-align:center; font-size:22px; letter-spacing:4px; font-weight:bold;">
+        <div class="row" style="margin-top:12px;">
+          <button class="ob" onclick="joinRoomByCode()">Tham gia bàn đấu</button>
+        </div>
+      </div>
+
+      <div id="online-status"></div>
+    </div>
+  </div>
+  <div id="online-toast"></div>
+
+  <!-- MENU GIẢI ĐỐ -->
+  <div class="online-overlay" id="puzzle-menu">
+    <div class="online-card">
+      <span class="online-close" onclick="closePuzzleMenu()">✕</span>
+      <h2>🧩 Giải đố cờ</h2>
+      <div class="online-hint" id="pz-menu-rating"></div>
+      <div id="puzzle-sets"></div>
+      <div class="online-hint">Đố gồm ăn quân, chiếu, đòn đôi, chiếu hết... xếp từ dễ đến khó. Muốn thêm đố của Lichess: tải kho đố (mục Puzzles tại database.lichess.org), giải nén ra .csv rồi nhập bên dưới. App đọc khoảng 6 MB đầu file (tối đa 3000 bài).</div>
+      <input type="file" id="puzzle-file" accept=".csv,.txt" style="display:none" onchange="importLichessCsv(this.files[0]); this.value='';">
+      <div class="row">
+        <button class="ob grey" onclick="document.getElementById('puzzle-file').click()">📂 Nhập đố Lichess (.csv)</button>
+        <button class="ob grey" onclick="resetPuzzleProgress()">Đặt lại tiến độ</button>
+      </div>
+      <div id="puzzle-import-status" style="margin-top:8px; font-size:12px; color:#f1c40f;"></div>
+    </div>
+  </div>
+
+  <div class="online-overlay" id="rush-result">
+    <div class="online-card" style="text-align:center;">
+      <h2 id="rr-title">Kết thúc</h2>
+      <div id="rr-score" style="font-size:54px; font-weight:bold; color:#81b64c;">0</div>
+      <div id="rr-body" style="margin:6px 0 14px; color:#c3c2c0; font-size:14px; line-height:1.6;"></div>
+      <div class="row">
+        <button class="ob" onclick="rushAgain()">Chơi lại</button>
+        <button class="ob grey" onclick="rushToMenu()">Menu đố</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MÀN HÌNH BÀN CỜ -->
+  <div id="game-screen">
+    <div class="board-container">
+      <div class="player-card" id="bot-card">
+        <div class="bot-bubble" id="bot-bubble" style="display:none;"></div>
+        <div class="player-meta">
+          <div class="player-name-row">
+            <span id="bot-display-name">🤖 Abdulzahir</span>
+            <span class="badge" id="bot-badge">655</span>
+          </div>
+          <div class="captured-row">
+            <div class="captured-list" id="bot-captured-list"></div>
+            <span class="material-adv" id="bot-adv"></span>
+          </div>
+        </div>
+        <div class="timer-box" id="bot-timer">10:00</div>
+      </div>
+
+      <div class="chessboard-wrapper" id="board-wrapper">
+        <div id="chessboard"></div>
+        <svg id="arrows-svg"></svg>
+
+        <div class="modal-win-overlay" id="win-modal">
+          <div class="win-card">
+            <span class="win-close" onclick="closeWinModal()">✕</span>
+            <div class="win-trophy" id="win-modal-icon">🏆</div>
+            <div class="win-headline" id="win-modal-title">Bạn đã thắng!</div>
+            <div class="win-subtext" id="win-modal-desc">Chiếu hết! Bạn đã chiến thắng.</div>
+
+            <div class="coach-bubble-box">
+              <div class="coach-avatar"></div>
+              <div class="bubble-text">Ván đấu đã kết thúc. Bạn có muốn phân tích không?</div>
+            </div>
+
+            <button class="btn-review-big" onclick="activateReviewMode()">
+              ★ Xem lại ván đấu
+            </button>
+
+            <div class="win-btn-row">
+              <button class="btn-subaction" id="btn-new10" onclick="startNew10MinGame()">10 phút mới</button>
+              <button class="btn-subaction" onclick="rematchGame()">Tái đấu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-card">
+        <div class="player-meta">
+          <div class="player-name-row">
+            <span>👤 Player</span>
+          </div>
+          <div class="captured-row">
+            <div class="captured-list" id="player-captured-list"></div>
+            <span class="material-adv" id="player-adv"></span>
+          </div>
+        </div>
+        <div class="timer-box" id="player-timer">10:00</div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI -->
+    <div class="sidebar-panel">
+      <div id="puzzle-panel">
+        <div>
+          <div class="pz-title" id="pz-title">🧩 Giải đố</div>
+          <div class="pz-sub" id="pz-sub"></div>
+        </div>
+        <div class="pz-rush" id="pz-rush">
+          <div id="pz-time-col"><div class="pz-rl">Thời gian</div><div class="pz-rv" id="pz-clock">1:00</div></div>
+          <div><div class="pz-rl">Điểm</div><div class="pz-rv" id="pz-score">0</div></div>
+          <div><div class="pz-rl">Lỗi</div><div class="pz-rv" id="pz-strikes">○○○</div></div>
+        </div>
+        <div class="pz-msg" id="pz-msg">...</div>
+        <div class="pz-stats" id="pz-stats"></div>
+        <div class="pz-btns" id="pz-btns-free">
+          <button class="btn-action" onclick="puzzleHint()">💡 Gợi ý</button>
+          <button class="btn-action" onclick="nextPuzzle()" style="background:#81b64c;">Bài tiếp ▶</button>
+          <button class="btn-action" onclick="flipBoard()">Xoay bàn cờ 🔄</button>
+          <button class="btn-action" onclick="openThemeModal()">🎨 Giao diện</button>
+          <button class="btn-action" onclick="exitPuzzle()" style="flex:1 1 100%;">Thoát</button>
+        </div>
+        <div class="pz-btns" id="pz-btns-rush" style="display:none;">
+          <button class="btn-action" onclick="flipBoard()">Xoay bàn cờ 🔄</button>
+          <button class="btn-action" onclick="openThemeModal()">🎨 Giao diện</button>
+          <button class="btn-action" onclick="exitPuzzle()">Thoát</button>
+        </div>
+      </div>
+      <div id="live-moves-container">
+        <div class="panel-header">
+          <span>CÁC NƯỚC ĐI</span>
+          <span id="turn-badge" style="font-size:12px; color:#bbb;">Lượt Trắng</span>
+        </div>
+        <div class="moves-scroll-box" id="live-moves-scroll"></div>
+
+        <div class="step-controls">
+          <button class="btn-step" onclick="goToStep(0)" title="Về đầu ván">|◀</button>
+          <button class="btn-step" onclick="stepMove(-1)" title="Lùi 1 nước">◀</button>
+          <button class="btn-step" onclick="stepMove(1)" title="Tiến 1 nước">▶</button>
+          <button class="btn-step" onclick="goToStep(historyPositions.length - 1)" title="Về nước mới nhất">▶|</button>
+        </div>
+
+        <div class="analyze-row" id="analyze-row" style="display:none;">
+          <button class="btn-analyze" id="btn-analyze" onclick="startAnalysisFromSidebar()">📊 Phân tích trận đấu</button>
+        </div>
+
+        <div class="chat-box" id="chat-box" style="display:none;">
+          <div class="chat-head">
+            <span>💬 Chat với đối thủ</span>
+            <button class="chat-mute" id="chat-mute-btn" onclick="toggleChatMute()">🔔 Bật</button>
+          </div>
+          <div class="chat-log" id="chat-log"></div>
+          <div class="chat-quick" id="chat-quick"></div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" maxlength="200" placeholder="Nhắn cho đối thủ..." autocomplete="off"
+                   onkeydown="if(event.key==='Enter'){sendChat();}">
+            <button onclick="sendChat()">Gửi</button>
+          </div>
+        </div>
+
+        <div class="bottom-actions">
+          <button class="btn-action" id="btn-undo" onclick="undoMove()">Đi lại (Undo)</button>
+          <button class="btn-action" onclick="flipBoard()">Xoay bàn cờ 🔄</button>
+          <button class="btn-action" onclick="openThemeModal()">🎨 Giao diện</button>
+          <button class="btn-action btn-resign" onclick="toggleResignPopup(event)">Đầu hàng</button>
+          <button class="btn-action" onclick="copyPGN()">Sao chép PGN</button>
+          <button class="btn-action" onclick="backToLobby()" style="flex: 1 1 100%;">Về sảnh</button>
+
+          <div class="resign-popup" id="resign-popup">
+            <div class="resign-popup-title">Có chắc là bạn muốn bỏ cuộc?</div>
+            <div class="resign-popup-btns">
+              <button class="btn-popup-cancel" onclick="hideResignPopup()">Huỷ bỏ</button>
+              <button class="btn-popup-confirm" onclick="confirmResign()">Chấp nhận thua</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="review-content-container">
+        <div class="review-top-bar">
+          <span onclick="deactivateReviewMode()" style="cursor:pointer;">←</span>
+          <span>✪ Xem lại ván đấu</span>
+          <span style="visibility:hidden;">●</span>
+        </div>
+
+        <div class="accuracy-section">
+          <div class="accuracy-title">Độ chuẩn xác (Accuracies)</div>
+          <div class="accuracy-bars">
+            <div class="acc-box acc-white" id="acc-white-text">--%</div>
+            <div class="acc-box acc-black" id="acc-black-text">--%</div>
+          </div>
+        </div>
+
+        <div class="move-counts" id="move-counts"></div>
+
+        <div class="coach-feedback-card">
+          <div class="coach-avatar-rev"></div>
+          <div class="coach-speech-bubble">
+            <span id="coach-review-text">Đang phân tích ván đấu...</span>
+            <span class="bubble-score-badge" id="coach-eval-badge">+0.00</span>
+          </div>
+        </div>
+
+        <div class="review-action-row">
+          <button class="btn-explain" onclick="explainCurrentMove()">💡 Giải thích</button>
+          <button class="btn-explain" onclick="deepAnalyzeFlagged()">🔬 Phân tích kỹ</button>
+          <button class="btn-next-move" onclick="stepMove(1)">➔ Tiếp theo</button>
+        </div>
+
+        <div class="review-moves-scroll" id="review-moves-scroll"></div>
+
+        <div class="graph-container">
+          <canvas id="eval-canvas" width="400" height="70"></canvas>
+        </div>
+
+        <div class="step-controls">
+          <button class="btn-step" onclick="goToStep(0)" title="Về đầu ván">|◀</button>
+          <button class="btn-step" onclick="stepMove(-1)" title="Lùi 1 nước">◀</button>
+          <button class="btn-step" onclick="stepMove(1)" title="Tiến 1 nước">▶</button>
+          <button class="btn-step" onclick="goToStep(historyPositions.length - 1)" title="Về nước mới nhất">▶|</button>
+        </div>
+
+        <div class="bottom-actions">
+          <button class="btn-action" onclick="flipBoard()">Xoay bàn cờ 🔄</button>
+          <button class="btn-action" onclick="openThemeModal()">🎨 Giao diện</button>
+          <button class="btn-action" onclick="copyPGN()">Sao chép PGN</button>
+          <button class="btn-action" onclick="rematchGame()">Tái đấu</button>
+          <button class="btn-action" onclick="backToLobby()">Về sảnh</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="promo-overlay" id="promo-modal">
+    <div class="promo-box">
+      <h3 style="color:#81b64c;">Chọn quân thăng cấp</h3>
+      <div class="promo-options" id="promo-options"></div>
+    </div>
+  </div>
+
+  <div id="dragged-piece"></div>
+
+  <!-- Liên kết file JS trong thư mục js/ -->
+  <script src="js/script.js"></script>
+</body>
+</html>
