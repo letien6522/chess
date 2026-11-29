@@ -1,8 +1,4 @@
-    // ===== KIỂU QUÂN CỜ & MÀU BÀN CỜ =====
-    // Các bộ quân nằm sẵn trong icon/pieces/<tên bộ>/ nên chơi offline được.
-    // Bộ "Cổ điển" (kiểu chess.com) lấy từ icon/pieces/classic/ (npm run setup tải về) hoặc từ Wikimedia khi có mạng;
-    // không có thì tự dùng bộ "Đơn giản".
-    const PIECE_SETS = {
+const PIECE_SETS = {
       classic: 'Cổ điển', simple: 'Đơn giản', gold: 'Vàng đồng', neon: 'Neon', wood: 'Gỗ'
     };
     const WIKI_PIECES = {
@@ -20,7 +16,7 @@
     const THEME_LS_KEY = 'chessbot_theme';
     let currentPieceSet = 'classic';
     let currentBoardTheme = 'green';
-    let classicSource = 'simple'; // 'local' | 'wiki' | 'simple' (được dò khi mở trang)
+    let classicSource = 'simple';
 
     const pieceImages = {};
 
@@ -55,7 +51,6 @@
       saveThemePrefs();
     }
 
-    // Dò xem bộ "Cổ điển" lấy được từ đâu: máy (icon/pieces/classic) -> Wikimedia -> dùng bộ Đơn giản
     function probeImage(url) {
       return new Promise(res => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = url; });
     }
@@ -229,8 +224,6 @@
       startCdnStockfish();
     }
 
-    // ===== DANH SÁCH BOT & ĐỘ KHÓ =====
-    // [Elo, tên, mô tả, nhóm]. Elo chỉ là ước lượng tương đối (chưa đối chiếu với chess.com).
     const BOT_ROSTER = [
       [100, 'Jimmy', 'Vừa biết đi quân', 'g1'], [150, 'Tommy', 'Hay quên quân', 'g1'],
       [200, 'Lily', 'Đi quân tùy hứng', 'g1'], [250, 'Oliver', 'Nhanh tay, thiếu tính', 'g1'],
@@ -251,13 +244,11 @@
       [2700, 'Mateo', 'Bóng ma bàn cờ', 'g5'], [2800, 'Maximus', 'Sức mạnh tối đa', 'g5']
     ];
     const BOT_GROUPS = { g1: '🌱 Mới học (100–500)', g2: '🙂 Sơ cấp (600–1000)', g3: '💪 Trung cấp (1100–1500)', g4: '🔥 Cao cấp (1600–2000)', g5: '👑 Kiện tướng (2100–2800)' };
-    // Bot tùy chỉnh: thanh kéo Lv 1 -> 25
     const CUSTOM_LEVEL_ELO = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500,
                               1600, 1700, 1800, 1900, 2000, 2200, 2400, 2600, 2700, 2800];
     const CUSTOM_BOT_NAME = 'Robo';
-    let currentCustomLevel = null; // có giá trị khi đang đấu với bot tùy chỉnh
+    let currentCustomLevel = null;
 
-    // Độ mạnh theo Elo: Skill Level + độ sâu tìm kiếm + giới hạn thời gian + xác suất đi bừa (cho Elo thấp)
     function botParams(elo) {
       const e = Math.max(100, Math.min(2800, elo || 100));
       const skill = Math.max(0, Math.min(20, Math.round((e - 100) / 95)));
@@ -409,7 +400,6 @@
       renderBoard();
     }
 
-    // =================== GIẢI ĐỐ CỜ ===================
     const PUZZLE_RAW = [["rnbqkb2/p2p3r/1pp1p1p1/8/P1P2Q1p/1P1PPN1P/R4PPR/1N2KB2 w q - 0 1","f4f6 d8f6",400,"capture"],["r1bqkb2/pp1ppp1p/n1p2n2/8/2P3rQ/P2P4/1P2PPPP/RNB1KBNR w KQq - 0 1","c1e3 g4h4",400,"capture"],["rnb2k1r/pp1pbppp/4pn2/q1p5/7P/N2PP1P1/PPPQ1P1R/R1B1KBN1 b Q - 0 1","a5b5 a3b5",400,"capture"],["rnb2rk1/1p1p1ppq/2p1pn2/p3NP1p/4P3/2QB4/P1PPK1PP/R1B4R b - - 0 1","h7g6 f5g6",400,"capture"],["rnb1k1r1/4pp1p/pp5b/2p2qp1/4p3/1PP2NP1/P3P1BP/RNBQ1KR w q - 0 1","d1d3 e4d3",400,"capture"],["r1b3r1/pp2kppp/n3pn2/1p6/q3P3/P1QP4/2P2PPP/R1BK2NR w - - 0 1","c3a5 a4a5",400,"capture"],["rnb1k1nr/1ppp1ppp/p3p3/8/2P5/1Pq1P2N/P2B1PPP/R2QKB1R b KQkq - 0 1","e8d8 d2c3",400,"capture"],["r1bq1bnr/pppk2p1/2n1p2p/1N1pQ3/8/4P3/PPPP1PPP/R1B1KBNR w KQ - 0 1","g2g4 c6e5",400,"capture"],["2k4r/6p1/r3p1Pn/pqp5/N3P1b1/bP4P1/P4PK1/1Q4RB b - - 0 1","b5d3 b1d3",400,"capture"],["rnq1k3/1p6/2pb1pp1/1P3p2/P1p5/7N/R2PPP2/1Q2KB1R w Kq - 0 1","b1d3 c4d3",400,"capture"],["rnb3nr/p2pkp1p/2p3p1/1p2P3/PP5q/3P4/2PBP1PP/Q2K1BNR w - - 0 1","a1d4 h4d4",400,"capture"],["1n1q1kn1/1pp1pp1r/1pbp2pb/7p/1PPBN3/r2P2PB/P3PP1P/RQ3RK1 b - - 0 1","d8c8 h3c8",400,"capture"],["r3k1n1/8/n4qpr/p1pQ3p/p1P1PB1R/5KP1/PPR5/5B2 b - - 0 1","f6g7 d5a8",400,"check"],["1r2kb1r/1bp1pp2/p1n2np1/1p5p/3p1B1P/qP1P1NP1/R1P1PP2/A3KBR1 w k - 0 1","a2b2 a3a1",400,"check"],["rn3bnr/1ppkppp1/4b3/p1R4p/P2p1q2/1P1P3P/2P1P1P1/1NBQKBNR b K - 0 1","b7b5 c1f4",400,"capture"],["1n1qkb1r/rp1b2p1/3ppn2/p1pP1p1p/B1PQ3P/P3P1P1/1P3P2/RNB1K1NR w KQ - 0 1","a4b3 c5d4",400,"capture"],["1r2kb1r/1q1nppp1/2p1b3/p3P2p/2PP3P/P3K1P1/1Q6/RNB2BNR w k - 0 1","c1d2 b7b2",400,"capture"],["2b5/r1b3rk/p3pp1n/P1p5/1pP1PqpP/3N2Q1/1P1N2BP/2BK3R b - - 0 1","g7f7 d3f4",400,"capture"],["rn1qkbnr/2p5/p2p3p/1P1Qpppb/3P1B2/5P2/PPNKP1PP/R4BNR w kq - 0 1","d5e4 f5e4",400,"capture"],["r1q1kbr1/pbp1p1p1/2n1Pn2/1B1pQp2/3P3B/2P5/PP3PPP/RN2K1NR b KQq - 0 1","c8d7 e6d7",400,"check"],["r1b1kb1r/p1pqpppp/np1p3n/1Q6/1P2PB2/3P4/P1P2PPP/RN2KBNR w KQkq - 0 1","g2g3 d7b5",400,"capture"],["r1bq1b1r/2ppk1pp/p1n1pp1n/1p6/8/1QPPPN2/PP1NKPPP/R1B2B1R w - - 0 1","b3c4 b5c4",400,"capture"],["rn3b1r/p1pq2k1/4b3/Pp1p1Ppp/3Pp3/1P2K2B/2P1P2P/RN3QNR w - - 0 1","f1f4 g5f4",400,"check"],["rn2k2r/p7/1p1qpppb/1N1p3p/3PP3/2P2PP1/4Q2P/R3K1NR b kq - 0 1","e8g8 b5d6",400,"capture"],["r1b3nr/n1p1qk2/5p1p/ppPP2p1/3PQ3/4B1PP/P1K2P1R/R4BN1 w - - 0 1","e3c1 e7e4",400,"check"],["rn2k3/p2pn3/2p3p1/1b2p1Q1/1Pq4P/6P1/3K1P2/RR6 b q - 0 1","c4f4 g3f4",400,"capture"],["2bq1kn1/r1pp2b1/2n1p3/6P1/3r1P2/1p2B3/PPQ1PKP1/R4BN1 w - - 0 1","e3d2 b3c2",400,"capture"],["r1b2br1/1p2pp2/1k3n1p/p2p2p1/3q2P1/BPPB1P1P/PK6/RN1Q2NR b - - 0 1","c8f5 c3d4",400,"capture"],["1nb3r1/1p3p2/k1p1p1p1/P1b5/5P1p/1P2P2P/R2PQ1N1/q1B1K1R1 b - - 0 1","a6a7 a2a1",400,"capture"],["1rbqkb1r/3p4/pp3n2/2p1pPN1/P1P3Qp/1P1P2PN/3B1P1P/R3KBR1 w Qk - 0 1","d2c3 f6g4",400,"capture"],["1nb1k1nr/1p1p1pp1/r2b4/p1pP3p/q1P1QP1P/NP2P2R/P3N1P1/R1BK1B2 b - - 0 1","e8d8 b3a4",400,"capture"],["3k1b2/2q4p/3p1n1n/r3pp1P/P1P5/2QPPB2/4KP2/RN4r1 b - - 0 1","c7b7 f3b7",400,"capture"],["rnb1k1r1/1p1pn1pp/2pbp3/p1q2p2/P7/2PP3N/1P1NPPPP/R1BQKB1R b Qq - 0 1","c5e3 f2e3",400,"capture"],["rn6/1p2k2p/1qp3rn/p2pP1p1/5pb1/PBPQ4/P2P2K1/RNB3NR w - - 0 1","d3g3 f4g3",400,"capture"],["1nb2k1r/rp1qbp2/p1pp4/4p1pp/Q1B5/4P2P/PPPPKPP1/RNB2RN1 b - - 0 1","d7g4 h3g4",400,"capture"],["rnb1k1nr/2qpb2p/pp2pp2/6p1/6P1/N2PP2B/PP1PQP1P/1RB1K2R b kq - 0 1","c7f4 e3f4",400,"capture"],["rn3b2/p1pkpppr/1p3n2/3p3p/P1b4P/1qN1P1PB/2PP1P1R/R1BQK1N1 b Q - 0 1","d7e8 c2b3",400,"capture"],["1n1k1qr1/2pb4/1p3np1/pNr1p2p/4p2P/P4PK1/1P2B2R/R2QB1N1 w - - 0 1","d1d6 c7d6",400,"capture"],["r1bk1b2/pp2pppr/2qp1n1p/5Q2/4P3/2P3P1/PP1P1P1P/RNB1K1NR w KQ - 0 1","f2f4 c8f5",400,"capture"],["rnk2bn1/1ppr4/p2p2pp/3N4/1P1qPp1P/3P1P2/P1PK4/B2RQ1NR b - - 0 1","d4c5 b4c5",400,"capture"],["r3k3/3n1pr1/1pb2b1n/p1pq3p/P1P1p1pP/RP2P1P1/NBQP3R/4K1NB b - - 0 1","f6g5 c4d5",400,"capture"],["rnbqkbnr/pp3pp1/2ppp3/8/2NP2p1/P7/1PP1PP1P/RNBQKB1R b KQkq - 0 1","d8g5 c1g5",400,"capture"],["1r1qkbr1/1pp1p3/n2p1pp1/p6p/2P2Pb1/PP2PnP1/1BQPK3/RN4RB w - - 0 1","b2d4 f3d4",400,"check"],["r1bk4/pp1n1r2/2p1p3/P2p2q1/3P1P2/1PR1QK2/3NP2P/5BNR b - - 0 1","g5g4 f3g4",400,"capture"],["rnn2B1r/p2k3p/b1p4P/P3q1p1/R1Pp4/1P3RP1/4BK2/3Q2N1 b - - 0 1","e5d5 c4d5",400,"capture"],["5nrr/5bk1/1p2pnpb/pq5p/1P2pP2/P1P1Q1PP/3B1K2/1RNB2R1 w - - 0 1","e3c5 b6c5",400,"capture"],["rnb1q2r/4k1bp/1p3ppn/p1p5/2PpPKP1/PP1P4/4N2P/RNBQ1B1R b - c3 0 1","e8a4 b3a4",400,"capture"],["r1bq1bn1/2pk2p1/p1n1p2r/3p1p1P/Q2P1B2/5P2/PPP1P2P/RN2KBNR w KQ - 0 1","a4c4 d5c4",400,"capture"],["rn1qkbnr/pb2pp1p/2p5/3p2p1/1P6/P2BPQ3/2PP1PPP/RNB1K1NR w KQkq - 0 1","f3e4 d5e4",400,"capture"],["rnb1k2r/ppppbpp1/8/4q2p/8/2P1P2K/PP1P1n1P/RNBQ1BNR w kq - 0 1","h3g2 f2d1",400,"capture"],["rn1qk1nr/p2bpp2/1ppp2p1/3Q4/4Pb2/2P5/PP1P1P1P/RNB1KBNR w KQkq - 0 1","f1e2 c6d5",400,"capture"],["1n4kr/3n4/rp1q1p2/p1b4p/P1bpPP2/3N2PN/1PP4P/RK1Q3R b - - 0 1","d6d5 e4d5",400,"capture"],["2r1kbnr/p3pp2/n1pp4/q5p1/R5Pp/2P1PP1N/1P1P1K1P/1NBQ3R b k - 0 1","c8c7 a4a5",400,"capture"],["r4k1r/p2p3p/n4p2/N1P1P1p1/2P3n1/P3P3/1q1B1P1P/R2QK1NR w KQ - 0 1","d1c2 b2c2",400,"capture"],["1n3b2/r1qkpp2/2pp1n1r/1p3P1p/pP1P4/P1Q1PBPK/2P4R/RNB3N1 b - - 0 1","c7a5 b4a5",400,"capture"],["rnbq1b1r/ppppnk2/5ppp/4p3/Q6P/N1P2N2/PP1PPPP1/R1B1KBR1 w Q - 0 1","a4d4 e5d4",400,"capture"],["2r5/3kp1p1/3p3n/pP6/Pp1qP2p/6P1/1P4KP/RBB5 w - - 0 1","g3h4 c8c1",400,"capture"],["1nbqkr2/1p1p2pp/7n/r1p1Np1P/2P1P3/8/N2PKPP1/RQ3B1R b - - 0 1","d8h4 h1h4",400,"capture"],["1r2k1nr/3b1nb1/qppp1pp1/4p2p/p2P3P/N1P1PP1N/PP4PR/R1BQKB2 b k - 0 1","e5e4 f1a6",400,"capture"],["r1b1k1n1/pp2bpp1/n4r2/3qp3/P1p5/2N2BP1/1PPP3P/R1BQ1KNR b q - 0 1","e8d7 c3d5",400,"capture"]];
     const PUZZLE_TAGS = { mate: 'Chiếu hết', fork: 'Đòn đôi', check: 'Chiếu để thắng quân', capture: 'Thắng quân', quiet: 'Nước đi lặng' };
     const PUZZLE_TIERS = {
@@ -823,9 +813,7 @@
       leavePuzzleUi();
       backToLobby();
     }
-    // =================== HẾT PHẦN GIẢI ĐỐ ===================
 
-    // =================== CHƠI ONLINE (PEERJS VỚI MÃ PHÒNG 6 SỐ) ===================
     let onlineMode = false;
     let onlineOppName = 'Bạn bè';
     let onlineIsHost = false;
@@ -835,13 +823,12 @@
     let myRematch = false, oppRematch = false;
     let gameFinished = false;
 
-    // Máy chủ hỗ trợ kết nối. STUN miễn phí đủ cho wifi/mạng nhà.
-    // Mạng 4G/5G thường chặn kết nối trực tiếp -> cần thêm 1 máy chủ TURN (bỏ // và điền thông tin):
     const ICE_SERVERS = [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' }
-      // , { urls: 'turn:TEN-MAY-CHU:443?transport=tcp', username: 'USER', credential: 'PASS' }
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
     ];
 
     function $(id) { return document.getElementById(id); }
@@ -908,15 +895,11 @@
       });
     }
 
-    // ===== RELAY (chơi mọi mạng: wifi, 4G/5G, ở xa; web <-> .exe) =====
-    // Nếu có địa chỉ máy chủ relay thì nước đi đi qua máy chủ (không cần WebRTC/TURN).
-    // Có thể đặt sẵn địa chỉ ở đây, hoặc gõ vào ô "Máy chủ relay" trong bảng "Chơi với bạn".
     const RELAY_URL = '';
     const RELAY_LS_KEY = 'chessbot_relay_url';
     let sameOriginRelay = null;
 
     try { const saved = localStorage.getItem(RELAY_LS_KEY); if (saved && $('relay-url')) $('relay-url').value = saved; } catch (e) {}
-    // Nếu trang web được phục vụ từ chính máy chủ relay thì tự dùng luôn
     if (/^https?:$/.test(location.protocol)) {
       fetch('health').then(r => r.json()).then(j => { if (j && j.relay) sameOriginRelay = location.origin; }).catch(() => {});
     }
@@ -930,7 +913,6 @@
       return v.replace(/\/+$/, '');
     }
 
-    // Kết nối relay trông giống kết nối PeerJS (open/send/close/on) để dùng chung phần còn lại
     function createRelayConn(base, code, role) {
       const handlers = {};
       const emit = (ev, arg) => (handlers[ev] || []).forEach(f => { try { f(arg); } catch (e) { console.error(e); } });
@@ -1011,7 +993,6 @@
       });
 
       peerInstance.on('connection', (conn) => {
-        // Phòng chỉ cho 1 đối thủ: từ chối người vào thứ hai
         if (peerConn && peerConn.open) { try { conn.on('open', () => conn.close()); } catch (e) {} return; }
         setupPeerConnection(conn);
       });
@@ -1058,7 +1039,7 @@
       try { st = await relayRoomExists(relay, code); }
       catch (e) { setOnlineStatus('Không kết nối được máy chủ relay: ' + relay); return; }
       if (st.exists && st.full) { setOnlineStatus('Phòng này đã đủ người.'); return; }
-      if (!st.exists) { joinViaPeerJs(code); return; } // có thể phòng được tạo kiểu kết nối trực tiếp
+      if (!st.exists) { joinViaPeerJs(code); return; }
       setupPeerConnection(createRelayConn(relay, code, 'guest'));
     }
 
@@ -1119,10 +1100,8 @@
       startGame(playerColor === 'w' ? 'b' : 'w', initialTime);
     }
 
-    // =================== BOT NÓI CHUYỆN (giống bot chess.com) ===================
-    // Lời thoại có sẵn trong máy (không cần mạng), chia theo "tính cách" Elo thấp / trung bình / cao.
     const BOT_LINES = {
-      A: { // Elo thấp: vui vẻ, ngây thơ
+      A: {
         greet: ['Chào bạn! Mình là {name}, mình mới học cờ thôi, nhẹ tay nhé 😄', 'Hí hí, mình là {name}! Mình biết đi quân rồi nè!', 'Xin chào, {name} đây. Chơi vui thôi nha!'],
         playerCapture: ['Ôi, quân của mình!', 'Ái chà, bạn ăn mất rồi 😭', 'Mình không để ý luôn...'],
         botCapture: ['Hehe, mình ăn được rồi!', 'Yay! Mình ăn một quân!', 'Cái này mình cố ý đó! (có lẽ vậy 😅)'],
@@ -1138,7 +1117,7 @@
         botLose: ['Bạn giỏi quá! Chúc mừng nhé 👏', 'Mình thua rồi, lần sau mình sẽ cố hơn!'],
         draw: ['Hòa à? Cũng vui mà!']
       },
-      B: { // Elo trung bình: thân thiện, hơi tranh đua
+      B: {
         greet: ['Chào bạn, mình là {name}. Một ván vui vẻ nào!', '{name} đây. Sẵn sàng chưa?', 'Chào! Mình là {name}, đừng nghĩ mình dễ đâu nhé 😉'],
         playerCapture: ['Nước ăn quân đẹp đó.', 'Hmm, mình mất một quân rồi.', 'Được, nhưng ván còn dài mà.'],
         botCapture: ['Cảm ơn quân nhé!', 'Món quà bất ngờ từ bạn đó 😉', 'Mình lấy quân này nha.'],
@@ -1154,7 +1133,7 @@
         botLose: ['Chúc mừng bạn, bạn chơi tốt hơn mình. GG!', 'Bạn thắng rồi, đòi tái đấu được không? 😄'],
         draw: ['Hòa cũng là kết quả công bằng. GG!']
       },
-      C: { // Elo khá: bình tĩnh, tự tin
+      C: {
         greet: ['Chào bạn, mình là {name}. Chúc một ván cờ hay.', '{name} xin chào. Ván này sẽ không dễ đâu.', 'Mình là {name}. Bắt đầu thôi.'],
         playerCapture: ['Đổi quân hợp lý.', 'Mình ghi nhận.', 'Chấp nhận được.'],
         botCapture: ['Quân này mình xin nhận.', 'Một nước ăn quân cần thiết.'],
@@ -1171,7 +1150,7 @@
         draw: ['Hòa. Một ván cờ cân bằng. GG.']
       }
     };
-    BOT_LINES.D = { // Elo rất cao: lạnh lùng, chính xác
+    BOT_LINES.D = {
       greet: ['{name}. Hãy chơi cho thật chính xác.', 'Chào bạn. Mình sẽ không nương tay đâu.', 'Ván này sẽ là một bài kiểm tra cho cả hai.'],
       playerCapture: ['Đổi quân. Mình đã tính trước.', 'Ghi nhận.', 'Hợp lý.'],
       botCapture: ['Quân này là của mình.', 'Một nước ăn quân cần thiết.'],
@@ -1191,7 +1170,7 @@
     try { botChatEnabled = localStorage.getItem('chessbot_botchat') !== 'off'; } catch (e) {}
     let botBubbleTimer = null;
     let botLastSay = 0;
-    let botMaterialState = 0; // -1 bot kém, 0 cân, 1 bot hơn
+    let botMaterialState = 0;
 
     function botTier() { return botElo <= 500 ? 'A' : (botElo <= 1000 ? 'B' : (botElo <= 1900 ? 'C' : 'D')); }
 
@@ -1219,7 +1198,6 @@
     }
 
     function botMaterialDiff() {
-      // điểm quân của bot trừ điểm quân của người chơi
       const val = { p: 1, n: 3, b: 3, r: 5, q: 9 };
       const botColor = playerColor === 'w' ? 'b' : 'w';
       let diff = 0;
@@ -1260,7 +1238,6 @@
       if (!on) hideBotBubble();
     }
 
-    // =================== CHAT ONLINE ===================
     let chatMuted = false;
     let lastChatSent = 0;
     let recentIncoming = [];
@@ -1311,7 +1288,7 @@
       if (!text) return;
       const now = Date.now();
       recentIncoming = recentIncoming.filter(t => now - t < 3000);
-      if (recentIncoming.length >= 5) return; // chống spam
+      if (recentIncoming.length >= 5) return;
       recentIncoming.push(now);
       if (chatMuted) return;
       appendChat('opp', text);
@@ -1343,7 +1320,6 @@
       closeOnline();
       startGame();
     }
-    // =================== HẾT PHẦN ONLINE ===================
 
     function startGame(customColor = null, customTime = null) {
       initAudioContext();
@@ -1398,7 +1374,6 @@
       document.getElementById('btn-undo').style.display = onlineMode ? 'none' : '';
       document.getElementById('win-modal').style.display = 'none';
 
-      // Chat online & bot nói chuyện
       const chatBox = document.getElementById('chat-box');
       if (chatBox) chatBox.style.display = onlineMode ? 'flex' : 'none';
       if (onlineMode) { buildQuickChats(); appendChat('sys', 'Đã vào ván với ' + botName + '. Bạn có thể nhắn tin tại đây.'); }
@@ -1487,16 +1462,13 @@
       goToStep(historyPositions.length - 1);
     }
 
-    // ===== PHÂN TÍCH VÁN ĐẤU =====
-    // Cách chấm giống chess.com ở ý tưởng: so "xác suất thắng" trước/sau nước đi (nước tốt nhất so với nước thực đi).
     let analysisToken = 0;
     let analysisDone = false;
     let deepDone = false;
     const ANALYSIS_MATE_CP = 3000;
-    const BASE_DEPTH = 10, BASE_MOVETIME = 4000;   // lượt phân tích thường
-    const DEEP_DEPTH = 15, DEEP_MOVETIME = 9000;   // lượt phân tích kỹ
+    const BASE_DEPTH = 10, BASE_MOVETIME = 4000;
+    const DEEP_DEPTH = 15, DEEP_MOVETIME = 9000;
 
-    // cp (từ góc nhìn của người đi) -> xác suất thắng 0..100 (công thức logistic)
     function winPct(cp) {
       const c = Math.max(-1000, Math.min(1000, cp));
       return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1);
@@ -1512,7 +1484,6 @@
       return cp >= 0 ? '+' + v : v;
     }
 
-    // Khi phân tích: tắt "contempt" (engine hay chấm lệch cho bên đang đi) để điểm công bằng giữa 2 bên.
     function setEngineAnalysisMode(on) {
       if (!stockfishWorker) return;
       try {
@@ -1546,7 +1517,6 @@
       activateReviewMode();
     }
 
-    // Hỏi engine về 1 thế cờ: lưu điểm (góc nhìn Trắng), nước tốt nhất, đường đi tốt nhất, độ sâu đạt được
     function engineEvalPosition(pos, depth, movetime, token, done) {
       const g = new Chess(pos.fen);
       if (g.game_over()) {
@@ -1569,7 +1539,7 @@
               const n = Math.min(Math.abs(v), 50);
               v = (v >= 0 ? 1 : -1) * (ANALYSIS_MATE_CP - n * 10);
             }
-            if (g.turn() === 'b') v = -v; // đổi về góc nhìn của Trắng
+            if (g.turn() === 'b') v = -v;
             score = v;
             const d = line.match(/ depth (\d+)/); if (d) dep = parseInt(d[1], 10);
             const p = line.match(/ pv (.+)$/); if (p) pv = p[1].trim().split(/\s+/).slice(0, 8);
@@ -1636,7 +1606,6 @@
       analyzePos(0);
     }
 
-    // Phân tích kỹ: tìm lại sâu hơn các nước nghi sai (hoặc nước hay) để xác nhận / sửa lại đánh giá
     function deepAnalyzeFlagged() {
       if (!isReviewMode) return;
       if (isReviewingGame) { showToast('Máy đang phân tích, đợi xong nhé.'); return; }
@@ -1650,7 +1619,6 @@
       }
       if (!flagged.length) { showToast('Không có nước nào cần kiểm tra kỹ. 👍'); return; }
 
-      // ưu tiên các nước mất nhiều nhất, tối đa 10 nước để không quá lâu
       flagged.sort((x, y) => (historyPositions[y].winLoss || 0) - (historyPositions[x].winLoss || 0));
       flagged = flagged.slice(0, 10).sort((x, y) => x - y);
       const idxSet = new Set();
@@ -1702,7 +1670,6 @@
       const bestUci = prevPos.bestUci;
       const moveUciActual = actualMove.from + actualMove.to + (actualMove.promotion || '');
 
-      // Nước tốt nhất ở dạng SAN
       let bestSan = bestUci;
       if (bestUci) {
         const t = new Chess(prevPos.fen);
@@ -1711,14 +1678,12 @@
       }
       currentPos.bestMoveSan = bestSan;
 
-      // Điểm theo góc nhìn của người vừa đi
       const sign = mover === 'w' ? 1 : -1;
       const bestEval = sign * (prevPos.evalScore || 0);
       const actualEval = sign * (currentPos.evalScore || 0);
       const isBest = (moveUciActual === bestUci);
       currentPos.loss = isBest ? 0 : Math.max(0, bestEval - actualEval);
 
-      // Mất bao nhiêu "điểm kỳ vọng" (0..1): xác suất thắng trước - sau
       const winBefore = winPct(bestEval), winAfter = winPct(actualEval);
       const wl = isBest ? 0 : Math.max(0, (winBefore - winAfter) / 100);
       currentPos.winBefore = winBefore;
@@ -1727,7 +1692,6 @@
 
       const pieceVal = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
       const isSacrifice = () => {
-        // quân vừa đi bị đối phương ăn được với giá lợi hơn cho họ (thí quân)
         const t = new Chess(currentPos.fen);
         const moved = pieceVal[actualMove.piece] || 0;
         if (moved < 3) return false;
@@ -1755,7 +1719,6 @@
       }
     }
 
-    // Đổi danh sách nước đi của máy (UCI) thành dạng đọc được: "12. Nf3 Nc6 13. Bb5"
     function pvToSan(fen, uciList, maxPlies) {
       if (!uciList || !uciList.length) return '';
       const g = new Chess(fen);
@@ -1773,7 +1736,6 @@
     }
 
     function calculateOverallAccuracies() {
-      // Độ chuẩn xác mỗi nước từ mức mất xác suất thắng (công thức kiểu lichess), rồi lấy trung bình
       let pSum = 0, pTotal = 0, bSum = 0, bTotal = 0;
       for (let i = 1; i < historyPositions.length; i++) {
         const pos = historyPositions[i];
